@@ -493,7 +493,7 @@ function buildVisit(c,v,open){
   if(dictActive&&dictVisit&&dictVisit.id===v.id){dictBtnEl=dictBtn;dictStEl=dictSt;dictInput=wi;
     dictBtn.classList.add('listening');dictBtn.querySelector('.dict-label').textContent='Остановить диктовку'}
   const dictHint=document.createElement('p');dictHint.className='dict-hint';
-  dictHint.textContent='Наговорите работы — фразы запишутся сплошным текстом без переносов. Нажмите «Остановить диктовку», и строки станут отдельными работами.';
+  dictHint.textContent='Наговорите работы — фразы лягут сплошным текстом без переносов и без повторов. Нажмите «Остановить диктовку», и текст добавится в список работ.';
   wkSec.appendChild(wf);wkSec.appendChild(dictBtn);wkSec.appendChild(dictSt);wkSec.appendChild(dictHint);wkSec.appendChild(wl);
   body.appendChild(wkSec);
 
@@ -595,13 +595,36 @@ function setRecUI(on,v){
 
 /* ---------- диктовка в список работ ---------- */
 let dictRec=null,dictVisit=null,dictBtnEl=null,dictStEl=null,dictInput=null;
-let dictActive=false,dictRestarter=null;
+let dictActive=false,dictRestarter=null,dictFinals=[],dictCommitted=[],dictBase='',dictLastTime=0;
+const dictClean=t=>String(t||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+const dictJoin=a=>(a||[]).join(' ').replace(/\s+/g,' ').trim();
+function dictRefresh(interim){
+  if(!dictInput)return;
+  const parts=[];
+  if(dictBase)parts.push(dictBase.replace(/\s+$/,''));
+  const f=dictJoin(dictFinals);
+  if(f)parts.push(f);
+  if(interim)parts.push(interim);
+  dictInput.value=parts.join(' ').replace(/\s+/g,' ').trim();
+}
+function dictPushFinal(t){
+  const B=dictJoin(dictFinals);
+  const fresh=Date.now()-dictLastTime<5000;
+  dictLastTime=Date.now();
+  if(B){
+    /* Chrome на Android иногда присылает одну фразу повторно — не дублируем */
+    if(fresh&&(B===t||B.endsWith(' '+t)))return;
+    if(fresh&&t.startsWith(B+' ')){dictFinals=[t];return}
+  }
+  dictFinals.push(t);
+}
 function dictSave(){
-  const v=dictVisit,inp=dictInput;
-  const t=(inp&&inp.value.trim())||'';
-  if(v&&t){
-    v.works.push({id:uid(),text:t.slice(0,500),done:false});
-    if(inp)inp.value='';
+  const v=dictVisit;
+  const full=dictClean((dictBase||'')+' '+dictJoin(dictFinals));
+  dictBase='';dictFinals=[];dictCommitted=[];
+  if(v&&full){
+    v.works.push({id:uid(),text:full.slice(0,600),done:false});
+    if(dictInput)dictInput.value='';
     const c=current&&(current.visits||[]).includes(v)?current:clients.find(x=>(x.visits||[]).some(y=>y.id===v.id));
     if(c){c.updated=Date.now();c._dirty=true;persist(c);schedulePush()}
     renderCard();
@@ -620,17 +643,20 @@ function toggleDict(v,inp,btn,st){
   try{dictRec=new SR()}catch(e){toast('Не удалось запустить распознавание');return}
   dictActive=true;
   dictVisit=v;dictBtnEl=btn;dictStEl=st;dictInput=inp;
+  dictFinals=[];dictCommitted=[];dictLastTime=0;
+  dictBase=dictInput.value&&dictInput.value.trim()?dictInput.value.replace(/\s+$/,'')+' ':'';
   dictRec.lang='ru-RU';dictRec.continuous=true;dictRec.interimResults=true;
   dictRec.onresult=e=>{
     let interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
-      const t=(e.results[i][0].transcript||'').trim();
+      const res=e.results[i];
+      const t=dictClean(res[0]&&res[0].transcript);
       if(!t)continue;
-      if(e.results[i].isFinal){
-        const cur=dictInput.value.trim();
-        dictInput.value=cur?cur.replace(/[\s\-–—]+$/,'')+' '+t:t;
+      if(res.isFinal){
+        if(dictCommitted[i]!==t){dictCommitted[i]=t;dictPushFinal(t)}
       }else interim=t;
     }
+    dictRefresh(interim);
     if(dictStEl)dictStEl.textContent=interim?'… '+interim:'Слушаю…';
   };
   dictRec.onend=()=>{
@@ -638,6 +664,7 @@ function toggleDict(v,inp,btn,st){
     clearTimeout(dictRestarter);
     dictRestarter=setTimeout(()=>{
       if(!dictActive)return;
+      dictCommitted=[]; /* после перезапуска Chrome присылает результаты заново */
       try{dictRec.start();
         if(dictStEl)dictStEl.textContent='Слушаю…';
       }catch(e){stopDict()}
