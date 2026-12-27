@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мастер скорости — CRM</title>
+<style>
+:root{--bg:#0e1013;--card:#171a20;--card2:#1e222b;--line:#2a2f3a;--txt:#eef1f6;--mut:#9aa3b2;--acc:#8b7cf6;--green:#3ecf7a;--orange:#f5a623;--red:#f56a6a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:40px}
+header{position:sticky;top:0;z-index:30;background:rgba(14,16,19,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px}
+.hrow{display:flex;align-items:center;gap:10px}
+.brand{font-weight:700;font-size:16px;letter-spacing:.2px}
+.brand span{color:var(--acc)}
+.spacer{flex:1}
+.cloudchip{font-size:12px;padding:5px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mut);cursor:pointer;white-space:nowrap}
+.cloudchip.on{color:var(--green);border-color:#2c5c40}
+.gear{background:none;border:none;color:var(--mut);font-size:18px;cursor:pointer;padding:4px}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+.searchrow{display:flex;gap:8px;margin-bottom:12px}
+input.fld, input#search{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px 12px;font-size:15px;outline:none}
+input.fld:focus,input#search:focus{border-color:var(--acc)}
+#search{flex:1}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;text-align:center}
+.btn:active{opacity:.8}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
+.btn.dict{background:#5a4d9e}
+.btn.dict.on{background:var(--red)}
+.btn.photo{background:#2b6e4f}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.btnrow .btn{flex:1;min-width:130px}
+.empty{color:var(--mut);text-align:center;padding:40px 10px;font-size:14px;line-height:1.6}
+.banner{background:#3a2f14;border:1px solid #6b5514;color:#ffd97a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;margin-bottom:12px}
+.crow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.crow:active{background:var(--card2)}
+.cinfo{flex:1;min-width:0}
+.cname{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cphone{color:var(--mut);font-size:13px;margin-top:2px}
+.cright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.onum{color:var(--mut);font-size:12px}
+.status{border:none;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.status.queue{background:#3a2c0e;color:var(--orange);border:1px solid #6b5514}
+.status.ready{background:#12351f;color:var(--green);border:1px solid #2c5c40}
+.nover{font-size:12px;color:var(--mut)}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:640px;margin:0 auto}
+.back{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 12px;font-size:16px;cursor:pointer}
+.tname{flex:1;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delc{background:none;border:none;font-size:17px;cursor:pointer}
+.cphoneline{color:var(--mut);text-align:center;margin:-4px 0 10px;font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;max-width:640px;padding:0 14px}
+.abtn{flex:1;min-width:80px;text-decoration:none;text-align:center;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 6px;font-size:13px;font-weight:600;cursor:pointer}
+.abtn.wa{background:#14301f;border-color:#2c5c40;color:#5ee38f}
+.abtn.max{background:#2a2350;border-color:#4a3f8f;color:#b3a7ff}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 14px 12px;max-width:612px}
+.sechead{font-weight:700;font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbl{display:block;color:var(--mut);font-size:12px;margin:10px 0 5px}
+.witem{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.wchk{display:flex;align-items:center;gap:9px;flex:1;cursor:pointer}
+.wchk span{font-size:14px;line-height:1.35}
+.wchk span.done{text-decoration:line-through;color:var(--mut)}
+.mini{background:none;border:none;color:var(--mut);cursor:pointer;font-size:14px;padding:4px}
+.wrow{display:flex;gap:8px;margin:8px 0 2px}
+.wrow input{flex:1}
+.dictlive{color:var(--acc);font-size:13px;min-height:18px;margin:6px 0;font-style:italic}
+.aud{width:100%;margin:6px 0}
+.pgrid{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.pth{position:relative;width:86px;height:86px;border-radius:10px;overflow:hidden;background:var(--card2)}
+.pth img{width:100%;height:100%;object-fit:cover;cursor:pointer}
+.pdel{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);border:none;color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;line-height:1}
+.delv{background:none;border:1px solid #5c2a2a;color:var(--red);border-radius:10px;padding:9px 12px;font-size:13px;cursor:pointer;width:100%;margin-top:12px}
+.note{background:var(--card2);border-radius:10px;padding:9px 11px;margin-bottom:7px;display:flex;gap:8px;align-items:flex-start}
+.ntext{flex:1;font-size:14px;line-height:1.4}
+.nmeta{color:var(--mut);font-size:11px;margin-top:3px}
+.mut{color:var(--mut)}
+.small{font-size:12.5px}
+.vblock{background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;cursor:pointer}
+.vhead b{font-size:15px}
+.vright{display:flex;align-items:center;gap:8px}
+.cost{color:var(--green);font-size:13px;font-weight:600}
+.chev{color:var(--mut);font-size:13px}
+.vbody{padding:4px 12px 12px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#252a34;border:1px solid var(--line);color:var(--txt);padding:11px 16px;border-radius:12px;font-size:14px;max-width:88vw;opacity:0;pointer-events:none;transition:.25s;z-index:99;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.lightbox img{max-width:100%;max-height:90vh;border-radius:10px}
+.lightbox .x{position:absolute;top:14px;right:16px;color:#fff;font-size:26px;cursor:pointer;background:none;border:none}
+.instr{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;line-height:1.6;margin-top:12px}
+.fab{position:fixed;bottom:18px;right:16px;z-index:25;border:none;border-radius:26px;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:14px 18px;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="hrow">
+  <div class="brand">🚲 <span>Мастер скорости</span></div>
+  <div class="spacer"></div>
+  <div class="cloudchip" id="cloudChip" onclick="openSettings()">☁ …</div>
+</div></header>
+<main id="mainView">
+  <div id="micBanner" class="banner" hidden></div>
+  <div class="searchrow">
+    <input id="search" placeholder="Поиск: имя, телефон или № заказа" oninput="renderList()">
+    <button class="btn" onclick="newClient()">＋ Клиент</button>
+  </div>
+  <div id="list"></div>
+</main>
+<div id="cardView" hidden></div>
+<div id="settingsView" hidden></div>
+<div id="toast" class="toast"></div>
+<div id="lightbox" class="lightbox" hidden onclick="this.hidden=true"><button class="x">✕</button><img id="lbImg" alt=""></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(3,'0');
+const mkId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtDate=ts=>new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+function normPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='8')d='7'+d.slice(1);if(d.length===10)d='7'+d;return d}
+let clients=[],nextNum=1,openUid=null,cloud={url:'',key:''},openSet=new Set(),dict=null,rec=null,recStream=null;
+const DKEY='velocrm7_data';
+
+/* ---- IndexedDB (вместо localStorage: выдерживает фото и аудио) ---- */
+function idbOpen(){return new Promise((res,rej)=>{const rq=indexedDB.open('velocrm7',1);rq.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv')};rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)})}
+async function idbSet(k,v){const db=await idbOpen();return new Promise(r=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>r();tx.onerror=()=>r()})}
+async function idbGet(k){const db=await idbOpen();return new Promise(r=>{const tx=db.transaction('kv','readonly');const rq=tx.objectStore('kv').get(k);rq.onsuccess=()=>r(rq.result);rq.onerror=()=>r(null)})}
+async function saveAll(){await idbSet('data',{clients:clients,nextNum:nextNum})}
+
+/* ---- Перенос данных из старых локальных версий (IndexedDB) ---- */
+function mapLegacyVisit(v){
+  if(!v||typeof v!=='object')return null;
+  const bike=v.bike||v.bicycle||'';
+  const works=(v.works||[]).map(w=>typeof w==='string'?{text:w,done:false}:(w&&w.text?{text:w.text,done:!!w.done}:null)).filter(Boolean);
+  const num=v.num||v.number||0;
+  return {uid:v.uid||v.id||mkId(),num:num,createdAt:v.createdAt||v.date||v.created||Date.now(),bike:bike,
+    status:v.status==='ready'||v.status==='готов'?'ready':'queue',cost:v.cost||v.price||'',
+    works:works,audio:v.audio||null,photos:v.photos||[]};
+}
+function mapLegacyClient(r){
+  if(!r||typeof r!=='object')return null;
+  let name=r.name||r.firstName||'';
+  if(!name&&(r.first||r.last))name=[r.first,r.last].filter(Boolean).join(' ');
+  const phone=String(r.phone||'').trim();
+  if(!name&&!phone)return null;
+  const visits=(r.visits||r.orders||[]).map(mapLegacyVisit).filter(Boolean);
+  const notes=(r.notes||[]).map(n=>typeof n==='string'?{text:n,ts:Date.now()}:n).filter(n=>n&&n.text);
+  return {uuid:mkId(),name:name||'Без имени',phone:phone,notes:notes,visits:visits,updated:Date.now()};
+}
+async function migrateLegacy(){
+  try{
+    const flag=await idbGet('migrated7'); if(flag)return;
+    if(!indexedDB.databases)return;
+    const dbs=await indexedDB.databases()||[];
+    for(const info of dbs){
+      const nm=info&&info.name; if(!nm||!(/velocrm/i.test(nm))||nm==='velocrm7')continue;
+      await new Promise(res=>{
+        const rq=indexedDB.open(nm);
+        rq.onsuccess=()=>{const db=rq.result;
+          try{
+            const stores=[...db.objectStoreNames].filter(n=>/client/i.test(n));
+            if(!stores.length){db.close();res();return}
+            const rq2=db.transaction(stores[0],'readonly').objectStore(stores[0]).getAll();
+            rq2.onsuccess=()=>{(rq2.result||[]).forEach(raw=>{
+              const c=mapLegacyClient(raw);
+              if(c&&!clients.some(x=>x.name===c.name&&x.phone===c.phone))clients.push(c);
+            });res()};
+            rq2.onerror=()=>res();
+          }catch(e){res()}
+        };
+        rq.onerror=()=>res();
+      });
+    }
+    if(clients.length){ensureNums();await saveAll();}
+    await idbSet('migrated7','1');
+  }catch(e){}
+}
+function ensureNums(){
+  const all=[];
+  clients.forEach(c=>(c.visits||[]).forEach(v=>{if(!v.uid)v.uid=mkId();all.push(v)}));
+  all.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  all.forEach(v=>{if(!v.num||v.num<=0)v.num=nextNum++});
+  if(nextNum-1<all.length)nextNum=all.length+1;
+}
+
+/* ---- Облако Supabase (REST API) ---- */
+const cloudCfg=()=>!!(cloud.url&&cloud.key);
+const cbase=()=>String(cloud.url||'').replace(/\/+$/,'');
+function ch(){return {apikey:cloud.key,Authorization:'Bearer '+cloud.key}}
+async function cloudUpsert(c){
+  if(!cloudCfg())return;
+  try{
+    const body={id:c.uuid,data:c,updated_at:new Date().toISOString()};
+    const r=await fetch(cbase()+'/rest/v1/records?on_conflict=id',{method:'POST',headers:Object.assign(ch(),{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'}),body:JSON.stringify([body])});
+    if(!r.ok)throw new Error('push '+r.status);
+  }catch(e){toast('Не удалось отправить в облако — проверьте интернет. Данные сохранены на устройстве.')}
+}
+async function cloudDelete(id){
+  if(!cloudCfg())return;
+  try{await fetch(cbase()+'/rest/v1/records?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:ch()})}catch(e){}
+}
+async function cloudPull(showMsg){
+  if(!cloudCfg()){if(showMsg)toast('Сначала подключите облако в настройках');return}
+  try{
+    const r=await fetch(cbase()+'/rest/v1/records?select=id,data',{headers:ch()});
+    if(!r.ok)throw new Error('pull '+r.status);
+    const rows=await r.json();
+    const map=new Map(rows.map(x=>[x.id,x.data||{}]));
+    let imported=0,updated=0;
+    map.forEach((data,id)=>{
+      const local=clients.find(c=>c.uuid===id);
+      if(local){ if((data.updated||0)>(local.updated||0)){Object.assign(local,data,{uuid:id});updated++} }
+      else{ const c=Object.assign({},data,{uuid:id});c.visits=c.visits||[];c.notes=c.notes||[];clients.push(c);imported++ }
+    });
+    for(const c of clients){ if(!map.has(c.uuid))await cloudUpsert(c); }
+    ensureNums();await saveAll();render();
+    if(showMsg)toast('Синхронизировано: из облака '+imported+' новых, обновлено '+updated);
+  }catch(e){if(showMsg)toast('Не удалось связаться с облаком. Проверьте адрес, ключ и интернет')}
+}
+async function pushAll(){
+  if(!cloudCfg()){toast('Сначала подключите облако');return}
+  toast('Выгружаю…');
+  for(const c of clients)await cloudUpsert(c);
+  toast('Выгрузка завершена: клиентов — '+clients.length);
+}
+async function saveCloud(){
+  const u=$('#supaUrl').value.trim().replace(/\/+$/,''),k=$('#supaKey').value.trim();
+  if(!/^https:\/\/.+\.supabase\.(co|com)/.test(u)){toast('Адрес должен быть вида https://xxxx.supabase.co');return}
+  if(!k){toast('Вставьте публичный ключ (anon public)');return}
+  cloud={url:u,key:k};await idbSet('cloud',cloud);
+  try{
+    const r=await fetch(cbase()+'/rest/v1/records?select=id&limit=1',{headers:ch()});
+    if(r.status===404){toast('Таблица «records» не найдена. Выполните SQL из чата в SQL Editor');return}
+    if(!r.ok){toast('Облако ответило ошибкой '+r.status+'. Проверьте ключ');return}
+    renderCloudChip();renderSettings();
+    toast('Облако подключено! Синхронизирую данные…');
+    cloudPull(true);
+  }catch(e){toast('Не удалось связаться с облаком. Проверьте адрес и интернет')}
+}
+async function disableCloud(){cloud={url:'',key:''};await idbSet('cloud',cloud);renderCloudChip();renderSettings();toast('Облако отключено')}
+
+/* ---- Навигация ---- */
+function showView(v){$('#mainView').hidden=v!=='main';$('#cardView').hidden=v!=='card';$('#settingsView').hidden=v!=='settings';window.scrollTo(0,0)}
+function goMain(){openUid=null;openSet=new Set();showView('main');renderList()}
+function openSettings(){showView('settings');renderSettings()}
+function renderCloudChip(){const el=$('#cloudChip');if(cloudCfg()){el.textContent='☁ Подключено';el.classList.add('on')}else{el.textContent='☁ Не подключено';el.classList.remove('on')}}
+
+/* ---- Список клиентов ---- */
+function latestVisit(c){let best=null;(c.visits||[]).forEach(v=>{if(!best||(v.createdAt||0)>(best.createdAt||0))best=v});return best}
+function lastTs(c){return Math.max(c.visits.reduce((m,v)=>Math.max(m,v.createdAt||0),0),c.updated||0)}
+function statusBtn(c,v){return '<button class="status '+(v.status==='ready'?'ready':'queue')+'" onclick="event.stopPropagation();cycleStatus(\''+c.uuid+'\',\''+v.uid+'\')">'+(v.status==='ready'?'Готов':'В очереди')+'</button>'}
+function renderList(){
+  const q=($('#search').value||'').trim().toLowerCase();
+  const qd=q.replace(/\D/g,'');
+  let list=clients.filter(c=>{
+    if(!q)return true;
+    if((c.name||'').toLowerCase().includes(q))return true;
+    if(qd&&(c.phone||'').includes(qd))return true;
+    if(qd)c.visits=c.visits||[]; return (c.visits||[]).some(v=>String(v.num).padStart(3,'0').includes(qd));
+  });
+  list=list.slice().sort((a,b)=>lastTs(b)-lastTs(a));
+  $('#list').innerHTML=list.map(c=>{
+    const v=latestVisit(c);
+    return '<div class="crow" onclick="openCard(\''+c.uuid+'\')">'
+      +'<div class="cinfo"><div class="cname">'+esc(c.name)+'</div><div class="cphone">'+esc(c.phone||'')+'</div></div>'
+      +'<div class="cright"><div class="onum">'+(v?'№ '+pad(v.num):'')+'</div>'+(v?statusBtn(c,v):'<span class="nover">нет заказов</span>')+'</div>'
+      +'</div>';
+  }).join('')||'<div class="empty">Пока пусто.<br>Нажмите «＋ Клиент», чтобы добавить первого.</div>';
+}
+
+/* ---- Клиент ---- */
+function newClient(){
+  const name=prompt('Имя клиента:');if(name===null)return;
+  const trimmed=name.trim();if(!trimmed){toast('Имя обязательно');return}
+  const phone=prompt('Номер телефона:');if(phone===null)return;
+  const c={uuid:mkId(),name:trimmed,phone:phone.trim(),notes:[],visits:[],updated:Date.now()};
+  clients.push(c);ensureNums();saveAll();cloudUpsert(c);openCard(c.uuid);
+}
+function addVisit(cid){
+  const c=clients.find(x=>x.uuid===cid);if(!c)return;
+  const v={uid:mkId(),num:nextNum++,createdAt:Date.now(),bike:'',status:'queue',cost:'',works:[],audio:null,photos:[]};
+  c.visits.push(v);c.updated=Date.now();saveAll();cloudUpsert(c);
+  openSet=new Set([v.uid]);renderCard();
+  toast('Заказ № '+pad(v.num)+' создан');
+}
+function delClient(cid){
+  const c=clients.find(x=>x.uuid===cid);if(!c)return;
+  if(!confirm('Удалить клиента «'+c.name+'» со всеми визитами, фото и записями? Действие необратимо.'))return;
+  clients=clients.filter(x=>x.uuid!==cid);saveAll();cloudDelete(cid);goMain();toast('Удалено');
+}
+function cycleStatus(cid,vid){
+  const c=clients.find(x=>x.uuid===cid);if(!c)return;
+  const v=c.visits.find(x=>x.uid===vid);if(!v)return;
+  v.status=v.status==='ready'?'queue':'ready';c.updated=Date.now();saveAll();cloudUpsert(c);
+  if(openUid)renderCard();else renderList();
+}
+function addNote(cid){
+  const c=clients.find(x=>x.uuid===cid);if(!c)return;
+  const el=$('#noteIn');const t=(el.value||'').trim();if(!t)return;
+  c.notes=c.notes||[];c.notes.unshift({text:t,ts:Date.now()});c.updated=Date.now();el.value='';
+  saveAll();cloudUpsert(c);renderCard();
+}
+function delNote(cid,ts){const c=clients.find(x=>x.uuid===cid);if(!c)return;c.notes=(c.notes||[]).filter(n=>n.ts!==ts);c.updated=Date.now();saveAll();cloudUpsert(c);renderCard()}
+
+/* ---- Визит ---- */
+function toggleVisitOpen(uid){if(openSet.has(uid))openSet.delete(uid);else openSet.add(uid);renderCard()}
+function findVisit(cid,vid){const c=clients.find(x=>x.uuid===cid);const v=c&&c.visits.find(x=>x.uid===vid);return {c:c,v:v}}
+function setBike(cid,vid,val){const f=findVisit(cid,vid);if(!f.v)return;f.v.bike=val;f.c.updated=Date.now();saveAll();cloudUpsert(f.c)}
+function setCost(cid,vid,val){const f=findVisit(cid,vid);if(!f.v)return;f.v.cost=val;f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+function addWork(cid,vid){
+  const f=findVisit(cid,vid);if(!f.v)return;
+  const el=$('#workIn-'+vid);const t=cap((el.value||'').trim());if(!t)return;
+  f.v.works.push({text:t,done:false});f.c.updated=Date.now();el.value='';
+  saveAll();cloudUpsert(f.c);renderCard();
+}
+function toggleWork(cid,vid,i){const f=findVisit(cid,vid);if(!f.v||!f.v.works[i])return;f.v.works[i].done=!f.v.works[i].done;f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+function delWork(cid,vid,i){const f=findVisit(cid,vid);if(!f.v)return;f.v.works.splice(i,1);f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+function delVisit(cid,vid){
+  if(!confirm('Удалить визит целиком? Фото, аудио и список работ будут потеряны.'))return;
+  const f=findVisit(cid,vid);if(!f.v)return;
+  f.c.visits=f.c.visits.filter(x=>x.uid!==vid);f.c.updated=Date.now();
+  saveAll();cloudUpsert(f.c);openSet.delete(vid);renderCard();
+}
+
+/* ---- Диктовка голосом (Speech API) ---- */
+function setDictBtn(vid,on){const b=document.getElementById('dict-'+vid);if(b){b.classList.toggle('on',on);b.textContent=on?'■ Остановить диктовку':'🎙 Наговорить голосом'}}
+function toggleDictate(cid,vid){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Браузер не поддерживает распознавание. Откройте страницу в Chrome');return}
+  if(dict){
+    try{dict.rec.stop()}catch(e){}
+    setDictBtn(dict.vid,false);const old=document.getElementById('dictLive-'+dict.vid);if(old)old.textContent='';
+    if(dict.vid===vid){dict=null;return}
+    dict=null;
+  }
+  const recognition=new SR();recognition.lang='ru-RU';recognition.continuous=true;recognition.interimResults=true;
+  dict={rec:recognition,vid:vid};setDictBtn(vid,true);
+  recognition.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript.trim();
+      if(e.results[i].isFinal){
+        const f=findVisit(cid,vid);
+        if(f.v&&t){f.v.works.push({text:cap(t),done:false});f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+      }else interim+=t+' ';
+    }
+    const live=document.getElementById('dictLive-'+vid);if(live)live.textContent=interim?'Слушаю: '+interim:'Слушаю…';
+  };
+  recognition.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Нет доступа к микрофону: разрешите его в настройках Chrome для этого сайта');
+    else if(e.error==='network')toast('Распознаванию нужен интернет');
+    else toast('Ошибка распознавания: '+e.error);
+  };
+  recognition.onend=()=>{if(dict&&dict.vid===vid){setDictBtn(vid,false);const live=document.getElementById('dictLive-'+vid);if(live)live.textContent='';dict=null}};
+  try{recognition.start();toast('Слушаю — говорите, работы будут попадать в список')}catch(e){toast('Не удалось включить распознавание')}
+}
+
+/* ---- Запись аудио ---- */
+function setRecBtn(vid,on){const b=document.getElementById('rec-'+vid);if(b){b.textContent=on?'■ Остановить':'⏺ Записать голосом';b.style.background=on?'var(--red)':''}}
+async function toggleRec(cid,vid){
+  if(rec){try{rec.stop()}catch(e){}return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Запись недоступна: откройте страницу по ссылке https в Chrome');return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){toast('Нет доступа к микрофону: разрешите запись в настройках браузера для этого сайта');return}
+  recStream=stream;
+  const mr=new MediaRecorder(stream);const chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=async()=>{
+    rec=null;setRecBtn(vid,false);
+    stream.getTracks().forEach(t=>t.stop());
+    const f=findVisit(cid,vid);if(!f.v)return;
+    if(chunks.length){
+      const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+      const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+      f.v.audio={url:url,ts:Date.now()};f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard();
+      toast('Запись сохранена');
+    }
+  };
+  mr.onerror=()=>{rec=null;setRecBtn(vid,false);stream.getTracks().forEach(t=>t.stop())};
+  rec=mr;setRecBtn(vid,true);toast('Идёт запись… нажмите «Остановить», когда закончите');
+  mr.start();
+}
+function delAudio(cid,vid){const f=findVisit(cid,vid);if(!f.v)return;f.v.audio=null;f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+
+/* ---- Фото ---- */
+function compress(file){
+  return new Promise(res=>{
+    const img=new Image();const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const max=1200;let w=img.width,h=img.height;
+      if(w>max||h>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const out=cv.toDataURL('image/jpeg',0.72);
+      URL.revokeObjectURL(url);res(out);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);res(null)};
+    img.src=url;
+  });
+}
+async function onPhotos(cid,vid,input){
+  const f=findVisit(cid,vid);if(!f.v)return;
+  const files=[...(input.files||[])];input.value='';
+  toast('Обрабатываю фото…');
+  for(const file of files){
+    const d=await compress(file);
+    if(d){f.v.photos=f.v.photos||[];f.v.photos.push(d)}
+  }
+  f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard();
+}
+function delPhoto(cid,vid,i){const f=findVisit(cid,vid);if(!f.v)return;f.v.photos.splice(i,1);f.c.updated=Date.now();saveAll();cloudUpsert(f.c);renderCard()}
+function viewPhoto(cid,vid,i){const f=findVisit(cid,vid);if(!f.v)return;$('#lbImg').src=f.v.photos[i];$('#lightbox').hidden=false}
+
+/* ---- Контакты ---- */
+function waLink(c){
+  const p=normPhone(c.phone);const v=latestVisit(c);
+  const t='Здравствуйте, '+c.name+'! Пишу из «Мастера скорости»'+(v?' по заказу №'+pad(v.num):'')+'.';
+  return 'https://wa.me/'+p+'?text='+encodeURIComponent(t);
+}
+function smsLink(c){
+  const v=latestVisit(c);
+  const t='Здравствуйте, '+c.name+'! Мастер скорости'+(v?', заказ №'+pad(v.num):'')+'.';
+  return 'sms:'+(c.phone||'')+'?body='+encodeURIComponent(t);
+}
+async function copyMax(p){
+  const d=normPhone(p);
+  try{await navigator.clipboard.writeText(d);toast('Номер '+d+' скопирован — вставьте его в поиск MAX')}
+  catch(e){toast('Скопируйте номер вручную: '+d)}
+}
+
+/* ---- Карточка ---- */
+function visitHtml(c,v,isExpanded){
+  const num=pad(v.num);
+  const stBtn='<button class="status '+(v.status==='ready'?'ready':'queue')+'" onclick="event.stopPropagation();cycleStatus(\''+c.uuid+'\',\''+v.uid+'\')">'+(v.status==='ready'?'Готов':'В очереди')+'</button>';
+  const works=(v.works||[]).map((w,i)=>'<div class="witem"><label class="wchk"><input type="checkbox" '+(w.done?'checked':'')+' onchange="toggleWork(\''+c.uuid+'\',\''+v.uid+'\','+i+')"><span class="'+(w.done?'done':'')+'">'+esc(w.text)+'</span></label><button class="mini" onclick="delWork(\''+c.uuid+'\',\''+v.uid+'\','+i+')">✕</button></div>').join('')||'<div class="mut small">Работ пока нет</div>';
+  const photos=(v.photos||[]).map((p,i)=>'<div class="pth"><img src="'+p+'" alt="Фото" onclick="viewPhoto(\''+c.uuid+'\',\''+v.uid+'\','+i+')"><button class="pdel" onclick="delPhoto(\''+c.uuid+'\',\''+v.uid+'\','+i+')">✕</button></div>').join('')||'<div class="mut small">Фото пока нет</div>';
+  const audio=v.audio?'<audio controls src="'+v.audio.url+'" class="aud"></audio><div class="nmeta">Записано: '+fmtDate(v.audio.ts)+' <button class="mini" onclick="delAudio(\''+c.uuid+'\',\''+v.uid+'\')">✕ удалить</button></div>'
+    :'<button id="rec-'+v.uid+'" class="btn ghost" onclick="toggleRec(\''+c.uuid+'\',\''+v.uid+'\')">⏺ Записать голосом</button>';
+  const body='<div class="vbody">'
+    +'<label class="lbl">Велосипед</label>'
+    +'<input class="fld" value="'+esc(v.bike||'')+'" placeholder="Например: Stels Navigator 200" onchange="setBike(\''+c.uuid+'\',\''+v.uid+'\',this.value)">'
+    +'<label class="lbl">Стоимость ремонта, ₽</label>'
+    +'<input class="fld" type="number" inputmode="numeric" value="'+esc(v.cost||'')+'" placeholder="0" onchange="setCost(\''+c.uuid+'\',\''+v.uid+'\',this.value)">'
+    +'<label class="lbl">Список работ</label>'+works
+    +'<div class="wrow"><input id="workIn-'+v.uid+'" placeholder="Новая работа"><button class="btn" onclick="addWork(\''+c.uuid+'\',\''+v.uid+'\')">＋</button></div>'
+    +'<button id="dict-'+v.uid+'" class="btn dict" onclick="toggleDictate(\''+c.uuid+'\',\''+v.uid+'\')">🎙 Наговорить голосом</button>'
+    +'<div id="dictLive-'+v.uid+'" class="dictlive"></div>'
+    +'<label class="lbl">Голосовой файл</label>'+audio
+    +'<label class="lbl">Фото велосипеда</label><div class="pgrid">'+photos+'</div>'
+    +'<div class="btnrow">'
+    +'<label class="btn photo">📷 Сделать фото<input type="file" accept="image/*" capture="environment" hidden onchange="onPhotos(\''+c.uuid+'\',\''+v.uid+'\',this)"></label>'
+    +'<label class="btn ghost">＋ Из галереи<input type="file" accept="image/*" multiple hidden onchange="onPhotos(\''+c.uuid+'\',\''+v.uid+'\',this)"></label>'
+    +'</div>'
+    +'<button class="delv" onclick="delVisit(\''+c.uuid+'\',\''+v.uid+'\')">Удалить визит</button>'
+    +'</div>';
+  return '<div class="vblock"><div class="vhead" onclick="toggleVisitOpen(\''+v.uid+'\')">'
+    +'<div><b>№ '+num+'</b><div class="nmeta">'+fmtDate(v.createdAt)+'</div></div>'
+    +'<div class="vright">'+(v.cost?'<span class="cost">'+esc(v.cost)+' ₽</span>':'')+stBtn+'<span class="chev">'+(isExpanded?'▴':'▾')+'</span></div>'
+    +'</div>'+(isExpanded?body:'')+'</div>';
+}
+function renderCard(){
+  const c=clients.find(x=>x.uuid===openUid);
+  if(!c){goMain();return}
+  c.visits=(c.visits||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $('#cardView').innerHTML=
+    '<div class="topbar"><button class="back" onclick="goMain()">←</button><div class="tname">'+esc(c.name)+'</div><button class="delc" onclick="delClient(\''+c.uuid+'\')" title="Удалить клиента">🗑</button></div>'
+    +'<div class="cphoneline">'+esc(c.phone||'')+'</div>'
+    +'<div class="actions">'
+    +'<a class="abtn" href="tel:'+(c.phone||'')+'">📞 Позвонить</a>'
+    +'<a class="abtn wa" href="'+waLink(c)+'" target="_blank" rel="noopener">WhatsApp</a>'
+    +'<a class="abtn" href="'+smsLink(c)+'">✉ SMS</a>'
+    +'<button class="abtn max" onclick="copyMax(\''+normPhone(c.phone)+'\')">MAX</button>'
+    +'</div>'
+    +'<div class="sec"><div class="sechead">Заметки о клиенте</div>'
+    +'<div class="wrow"><input id="noteIn" placeholder="Заметка" onkeydown="if(event.key===\'Enter\')addNote(\''+c.uuid+'\')"><button class="btn" onclick="addNote(\''+c.uuid+'\')">＋</button></div>'
+    +((c.notes||[]).map(n=>'<div class="note"><div><div class="ntext">'+esc(n.text)+'</div><div class="nmeta">'+fmtDate(n.ts)+'</div></div><button class="mini" onclick="delNote(\''+c.uuid+'\','+n.ts+')">✕</button></div>').join('')||'<div class="mut small">Заметок пока нет</div>')
+    +'</div>'
+    +'<div class="sec"><div class="sechead"><span>Визиты ('+c.visits.length+')</span><button class="btn" onclick="addVisit(\''+c.uuid+'\')">＋ Новый визит</button></div>'
+    +(c.visits.map((v,i)=>visitHtml(c,v,openSet.has(v.uid))).join('')||'<div class="mut small">Визитов пока нет — создайте первый заказ</div>')
+    +'</div>';
+}
+
+/* ---- Настройки ---- */
+function renderSettings(){
+  $('#settingsView').innerHTML=
+    '<div class="topbar"><button class="back" onclick="goMain()">←</button><div class="tname">Облако</div></div>'
+    +'<div class="sec">'
+    +'<p class="small" style="line-height:1.55">Чтобы визиты, фото и записи были одинаковыми на телефоне и компьютере, подключите бесплатную базу <b>Supabase</b>. Нужны два значения из её панели: адрес проекта и публичный ключ.</p>'
+    +'<label class="lbl">Адрес проекта (Project URL)</label>'
+    +'<input class="fld" id="supaUrl" value="'+esc(cloud.url)+'" placeholder="https://xxxx.supabase.co">'
+    +'<label class="lbl">Публичный ключ (anon public)</label>'
+    +'<input class="fld" id="supaKey" value="'+esc(cloud.key)+'" placeholder="eyJhbGciOi… или sb_publishable_…">'
+    +'<div class="btnrow"><button class="btn" onclick="saveCloud()">Подключить и проверить</button><button class="btn ghost" onclick="disableCloud()">Отключить</button></div>'
+    +'<div class="btnrow"><button class="btn" onclick="cloudPull(true)">⟳ Загрузить из облака</button><button class="btn ghost" onclick="pushAll()">↑ Выгрузить всё в облако</button></div>'
+    +'<div class="small mut" id="cloudStatus">'+(cloudCfg()?'Подключено: '+esc(cloud.url):'Облако не подключено')+'</div>'
+    +'<div class="instr"><b>Как получить адрес и ключ:</b><br>1. supabase.com — создайте бесплатный проект.<br>2. SQL Editor — вставьте SQL из чата и нажмите Run.<br>3. Кнопка Connect (или Settings → API) — скопируйте Project URL и публичный ключ.</div>'
+    +'</div>';
+}
+
+/* ---- Старт ---- */
+async function init(){
+  const c=await idbGet('cloud');if(c&&c.url)cloud=c;
+  const d=await idbGet('data');
+  if(d&&d.clients){clients=d.clients;nextNum=d.nextNum||1}
+  else{await migrateLegacy()}
+  ensureNums();
+  if(window.isSecureContext&&!navigator.mediaDevices){/* nothing */}
+  if(!(window.isSecureContext&&navigator.mediaDevices)){
+    const b=$('#micBanner');b.hidden=false;
+    b.textContent='Голосовые функции (диктовка и запись) работают только по ссылке https. Откройте файл по адресу с хостинга — тогда при первом запуске Chrome спросит разрешение на микрофон, и всё заработает.';
+  }
+  renderCloudChip();showView('main');renderList();
+  if(cloudCfg())cloudPull(false);
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),3200)}
+init();
+</script>
+</body>
+</html>
