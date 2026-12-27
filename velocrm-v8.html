@@ -177,14 +177,10 @@ input:focus,textarea:focus{border-color:var(--acc)}
   <section id="view-cloud" class="hidden">
     <button class="back" id="btn-cloud-back">← Вернуться к списку</button>
     <div class="card">
-      <h2>Облачная база (Supabase)</h2>
-      <p class="cloud-hint">Заведите бесплатный проект на supabase.com (без карты), в SQL Editor выполните скрипт ниже, затем скопируйте Project URL и публичный ключ (anon public) в поля. После этого все устройства с этой ссылкой видят одни и те же данные. Диктовка и запись голоса работают, когда страница открыта по адресу https — как раз на GitHub Pages.</p>
-      <label for="cf-url">Project URL</label>
-      <input id="cf-url" placeholder="https://xxxx.supabase.co" autocomplete="off">
-      <label for="cf-key">Публичный ключ (anon public)</label>
-      <input id="cf-key" placeholder="eyJhbGciOi..." autocomplete="off">
+      <h2>Облачная база (Firebase)</h2>
+      <p class="cloud-hint">База уже подключена к проекту velocrm-bc3bf — ничего вводить не нужно. Все заказы, статусы, фото и заметки автоматически уходят в облако и появляются на каждом устройстве, где открыт этот файл: через несколько секунд после сохранения, при открытии страницы или по кнопке «Загрузить из облака». Диктовка и запись голоса работают, когда страница открыта по адресу https — как раз на GitHub Pages.</p>
       <div class="contact-row">
-        <button class="btn" id="btn-cloud-save">Подключить и проверить</button>
+        <button class="btn" id="btn-cloud-save">Проверить связь</button>
         <button class="btn-ghost" id="btn-cloud-push">Отправить всё в облако</button>
         <button class="btn-ghost" id="btn-cloud-pull">Загрузить из облака</button>
         <button class="btn-danger" id="btn-cloud-off">Отключить облако</button>
@@ -192,16 +188,8 @@ input:focus,textarea:focus{border-color:var(--acc)}
       <p id="cloud-status" class="cloud-hint" style="margin-top:10px"></p>
     </div>
     <div class="card">
-      <h2>SQL-скрипт для базы</h2>
-      <p class="cloud-hint">Выполните один раз в Supabase → SQL Editor → Run:</p>
-      <pre class="sql">create table if not exists records (
-  id text primary key,
-  data jsonb,
-  updated_at timestamptz
-);
-alter table records enable row level security;
-create policy "open all" on records for all to anon using (true) with check (true);
-grant all on records to anon;</pre>
+      <h2>Как это работает</h2>
+      <p class="cloud-hint">Открывайте одну и ту же ссылку на любом телефоне — список клиентов будет общим. Изменения с одного устройства приходят на другие при обновлении страницы или автоматически каждые 30 секунд, пока страница открыта. Кнопка «Отключить облако» переводит устройство в автономный режим: данные остаются только на нём и не отправляются. Занести созданные на этом устройстве заказы обратно в облако можно кнопкой «Отправить всё в облако».</p>
     </div>
   </section>
 </main>
@@ -270,7 +258,7 @@ async function init(){
   }
   renderList();
   renderCloudChip();
-  if(cloudCfg&&cloudCfg.url&&cloudCfg.key)cloudPull(false);
+  if(cloudOn())cloudPull(false);
   setInterval(()=>{if(cloudCfg&&document.visibilityState==='visible')cloudPull(false)},30000);
 }
 
@@ -502,10 +490,10 @@ function buildVisit(c,v,open){
   dictBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#ffb347" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="dict-label">Наговорить работы голосом</span>';
   const dictSt=document.createElement('div');dictSt.className='rec-status';
   dictBtn.onclick=()=>toggleDict(v,wi,dictBtn,dictSt);
-  if(dictVisit&&dictVisit.id===v.id&&dictRec){dictBtnEl=dictBtn;dictStEl=dictSt;dictInput=wi;
+  if(dictActive&&dictVisit&&dictVisit.id===v.id){dictBtnEl=dictBtn;dictStEl=dictSt;dictInput=wi;
     dictBtn.classList.add('listening');dictBtn.querySelector('.dict-label').textContent='Остановить диктовку'}
   const dictHint=document.createElement('p');dictHint.className='dict-hint';
-  dictHint.textContent='Наговорите работы — фразы добавятся в поле выше сплошным текстом, без переносов строк. Нажмите кнопку ещё раз, чтобы остановить диктовку';
+  dictHint.textContent='Наговорите работы — фразы запишутся сплошным текстом без переносов. Нажмите «Остановить диктовку», и строки станут отдельными работами.';
   wkSec.appendChild(wf);wkSec.appendChild(dictBtn);wkSec.appendChild(dictSt);wkSec.appendChild(dictHint);wkSec.appendChild(wl);
   body.appendChild(wkSec);
 
@@ -559,9 +547,7 @@ function delClient(){
   if(!current)return;
   if(!confirm('Удалить клиента вместе со всей историей визитов?'))return;
   const c=current;
-  c.deleted=true;c.updated=Date.now();c._dirty=true;
-  if(cloudCfg&&cloudCfg.url&&cloudCfg.key){persist(c);schedulePush()}
-  else{clients=clients.filter(x=>x.id!==c.id);if(db){try{const tx=db.transaction('clients','readwrite');tx.objectStore('clients').delete(c.id)}catch(e){}}}
+  c.deleted=true;c.updated=Date.now();c._dirty=true;persist(c);schedulePush();
   current=null;backToList();
 }
 function backToList(){current=null;$('#view-client').classList.add('hidden');$('#view-list').classList.remove('hidden');renderList()}
@@ -579,20 +565,19 @@ async function toggleRec(v){
     mediaRec=new MediaRecorder(stream,mime?{mimeType:mime}:{});
     mediaRec.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
     mediaRec.onstop=()=>{
+      const v=recVisit;recVisit=null;
       stream.getTracks().forEach(t=>t.stop());clearInterval(recTimer);
       const blob=new Blob(recChunks,{type:mediaRec.mimeType||'audio/webm'});
-      const vRec=recVisit;
+      recChunks=[];
       const r=new FileReader();r.onload=()=>{
-        if(vRec){
-          if(!vRec.audios)vRec.audios=[];
-          vRec.audios.push({id:uid(),ts:Date.now(),data:r.result});
-          const owner=clients.find(c=>(c.visits||[]).some(x=>x.id===vRec.id));
-          if(owner){owner.updated=Date.now();owner._dirty=true;persist(owner);schedulePush()}
-          else persist(vRec);
-          if(current&&current.id===(owner&&owner.id)){current=owner;renderCard()}
+        if(v&&v.audios){
+          v.audios.push({id:uid(),ts:Date.now(),data:r.result});
+          const c=current&&(current.visits||[]).includes(v)?current:clients.find(x=>(x.visits||[]).some(y=>y.id===v.id));
+          if(c){c.updated=Date.now();c._dirty=true;persist(c);schedulePush()}
+          renderCard();
         }
       };r.readAsDataURL(blob);
-      recVisit=null;setRecUI(false);
+      setRecUI(false);
       toast('Запись сохранена в визит');
     };
     mediaRec.start();recStart=Date.now();setRecUI(true,v);
@@ -609,23 +594,32 @@ function setRecUI(on,v){
 
 
 /* ---------- диктовка в список работ ---------- */
-let dictRec=null,dictVisit=null,dictBtnEl=null,dictStEl=null,dictInput=null,dictActive=false,dictPending='',dictRestarts=0,dictLastEnd=0;
-const dictCap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-const dictJoin=(old,phrase)=>{old=old.replace(/[\s,.;:!?]+$/,'');return old?old+' '+phrase:phrase};
-function flushDictPending(){
-  if(dictPending&&dictInput){
-    const t=dictPending.trim();
-    if(t)dictInput.value=dictJoin(dictInput.value.trim(),dictCap(t));
+let dictRec=null,dictVisit=null,dictBtnEl=null,dictStEl=null,dictInput=null;
+let dictActive=false,dictRestarter=null;
+function dictSave(){
+  const v=dictVisit,inp=dictInput;
+  const t=(inp&&inp.value.trim())||'';
+  if(v&&t){
+    v.works.push({id:uid(),text:t.slice(0,500),done:false});
+    if(inp)inp.value='';
+    const c=current&&(current.visits||[]).includes(v)?current:clients.find(x=>(x.visits||[]).some(y=>y.id===v.id));
+    if(c){c.updated=Date.now();c._dirty=true;persist(c);schedulePush()}
+    renderCard();
+    toast('Наговорённое добавлено в список работ');
   }
-  dictPending='';
 }
 function toggleDict(v,inp,btn,st){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){toast('Распознавание речи работает в Chrome и Edge — этот браузер его не поддерживает');return}
-  if(dictRec){dictActive=false;try{dictRec.stop()}catch(e){stopDict()}return}
+  if(dictActive){
+    dictActive=false;clearTimeout(dictRestarter);
+    if(dictRec){try{dictRec.stop()}catch(e){}}
+    setTimeout(()=>{if(!dictActive){dictSave();stopDict()}},700);
+    return;
+  }
   try{dictRec=new SR()}catch(e){toast('Не удалось запустить распознавание');return}
+  dictActive=true;
   dictVisit=v;dictBtnEl=btn;dictStEl=st;dictInput=inp;
-  dictActive=true;dictPending='';dictRestarts=0;dictLastEnd=0;
   dictRec.lang='ru-RU';dictRec.continuous=true;dictRec.interimResults=true;
   dictRec.onresult=e=>{
     let interim='';
@@ -633,60 +627,58 @@ function toggleDict(v,inp,btn,st){
       const t=(e.results[i][0].transcript||'').trim();
       if(!t)continue;
       if(e.results[i].isFinal){
-        dictInput.value=dictJoin(dictInput.value.trim(),dictCap(t));
+        const cur=dictInput.value.trim();
+        dictInput.value=cur?cur.replace(/[\s\-–—]+$/,'')+' '+t:t;
       }else interim=t;
     }
-    dictPending=interim;
     if(dictStEl)dictStEl.textContent=interim?'… '+interim:'Слушаю…';
   };
   dictRec.onend=()=>{
-    if(dictActive){
-      flushDictPending();
-      const now=Date.now();
-      if(now-dictLastEnd<400){dictRestarts++;if(dictRestarts>8){stopDict();toast('Диктовка остановлена — микрофон долго молчал');return}}
-      else dictRestarts=0;
-      dictLastEnd=now;
-      if(dictStEl)dictStEl.textContent='Слушаю…';
-      try{dictRec.start()}catch(e){stopDict()}
-      return;
-    }
-    stopDict();
+    if(!dictActive){dictSave();stopDict();return}
+    clearTimeout(dictRestarter);
+    dictRestarter=setTimeout(()=>{
+      if(!dictActive)return;
+      try{dictRec.start();
+        if(dictStEl)dictStEl.textContent='Слушаю…';
+      }catch(e){stopDict()}
+    },250);
   };
   dictRec.onerror=e=>{
-    if(e.error==='not-allowed'){dictActive=false;stopDict();toast('Нет доступа к микрофону')}
-    else if(e.error==='network'){toast('Распознаванию нужен интернет — проверьте связь')}
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      dictActive=false;clearTimeout(dictRestarter);dictSave();stopDict();
+      toast('Нет доступа к микрофону');
+    }
   };
   try{
     dictRec.start();
     btn.classList.add('listening');
     btn.querySelector('.dict-label').textContent='Остановить диктовку';
-    st.textContent='Говорите — текст появится в поле выше';
-  }catch(e){stopDict()}
+    st.textContent='Говорите — фразы запишутся сплошным текстом';
+  }catch(e){dictActive=false;stopDict()}
 }
 function stopDict(){
-  flushDictPending();
   if(dictBtnEl){dictBtnEl.classList.remove('listening');const l=dictBtnEl.querySelector('.dict-label');if(l)l.textContent='Наговорить работы голосом'}
   if(dictStEl)dictStEl.textContent='';
-  dictActive=false;dictRec=null;dictVisit=null;dictBtnEl=null;dictStEl=null;dictInput=null;
+  dictRec=null;dictVisit=null;dictBtnEl=null;dictStEl=null;dictInput=null;
 }
 
-
-/* ---------- облачная синхронизация (Supabase) ---------- */
-const CLOUD_KEY='mscrm_cloud';
+/* ---------- облачная синхронизация (Firebase) ---------- */
+const FB_URL='https://velocrm-bc3bf-default-rtdb.europe-west1.firebasedatabase.app';
+const FB_PATH='mscrm';
+const CLOUD_KEY='mscrm_cloud_fb';
 let cloudCfg=null,cloudBusy=false;
 try{cloudCfg=JSON.parse(localStorage.getItem(CLOUD_KEY)||'null')}catch(e){cloudCfg=null}
-if(!cloudCfg||typeof cloudCfg!=='object')cloudCfg=null;
+if(!cloudCfg||typeof cloudCfg!=='object')cloudCfg={on:true};
+if(cloudCfg.on===undefined)cloudCfg.on=true;
 const saveCloudCfg=()=>{try{localStorage.setItem(CLOUD_KEY,JSON.stringify(cloudCfg))}catch(e){}};
-const apiBase=()=>((cloudCfg&&cloudCfg.url)||'').trim().replace(/\/+$/,'');
-const cloudOn=()=>!!(cloudCfg&&apiBase()&&cloudCfg.key);
-async function cloudReq(method,path,opts){
-  const h={'apikey':cloudCfg.key,'Authorization':'Bearer '+cloudCfg.key};
-  if(opts&&opts.body)h['Content-Type']='application/json';
-  if(opts&&opts.pref)h['Prefer']='resolution=merge-duplicates';
-  const r=await fetch(apiBase()+path,{method:method,headers:h,body:opts&&opts.body?opts.body:undefined});
+const cloudOn=()=>!!(cloudCfg&&cloudCfg.on);
+const fbReq=async(method,suffix,body)=>{
+  const opts={method:method};
+  if(body!==undefined){opts.headers={'Content-Type':'application/json'};opts.body=JSON.stringify(body)}
+  const r=await fetch(FB_URL+'/'+FB_PATH+suffix,opts);
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r;
-}
+};
 function cloudStatus(t){const el=$('#cloud-status');if(el)el.textContent=t}
 function renderCloudChip(){
   const dot=$('#cloud-dot'),lbl=$('#cloud-lbl');
@@ -699,29 +691,25 @@ async function cloudPull(interactive){
   if(cloudBusy)return;
   cloudBusy=true;cloudStatus('Синхронизация…');
   try{
-    const r=await cloudReq('GET','/rest/v1/records?select=id,data,updated_at');
-    const rows=await r.json();
+    const r=await fbReq('GET','.json');
+    const root=(await r.json())||{};
     let changed=false;
-    rows.forEach(row=>{
-      if(row.id==='meta'){
-        const o=(row.data&&row.data.order)||0;
-        if(o>orderCounter){orderCounter=o;orderDirty=false;metaSet('order',orderCounter);changed=true}
-        return;
-      }
-      const rd=row.data;
+    const meta=root.meta;
+    if(meta&&typeof meta.order==='number'&&meta.order>orderCounter){orderCounter=meta.order;orderDirty=false;metaSet('order',orderCounter);changed=true}
+    const cl=root.clients||{};
+    Object.keys(cl).forEach(id=>{
+      const rd=cl[id];
       if(!rd||!rd.visits)return;
-      const li=clients.findIndex(c=>c.id===row.id);
+      const li=clients.findIndex(c=>c.id===id);
       if(li<0){
         if(!rd.deleted){clients.push(rd);persist(rd);changed=true}
       }else{
         const lc=clients[li];
         const lu=lc.updated||lc.created||0,ru=rd.updated||rd.created||0;
-        if(rd.deleted){
-          if(!lc.deleted){
-            clients.splice(li,1);
-            if(db){try{const tx=db.transaction('clients','readwrite');tx.objectStore('clients').delete(row.id)}catch(e){}}
-            changed=true;
-          }
+        if(rd.deleted&&(!lc.deleted||ru>lu)){
+          clients.splice(li,1);
+          if(db){try{const tx=db.transaction('clients','readwrite');tx.objectStore('clients').delete(id)}catch(e){}}
+          changed=true;
         }else if(ru>lu){
           clients[li]=rd;persist(rd);changed=true;
         }
@@ -749,13 +737,15 @@ async function cloudPush(interactive){
   if(!dirty.length&&!orderDirty)return;
   cloudBusy=true;cloudStatus('Отправка в облако…');
   try{
-    const rows=[];
+    const patch={};
     dirty.forEach(c=>{
       const clone=JSON.parse(JSON.stringify(c));delete clone._dirty;delete clone._pushed;
-      rows.push({id:c.id,data:clone,updated_at:new Date(c.updated||Date.now()).toISOString()});
+      patch[c.id]=clone;
     });
-    if(orderDirty||dirty.length)rows.push({id:'meta',data:{order:orderCounter},updated_at:new Date().toISOString()});
-    if(rows.length)await cloudReq('POST','/rest/v1/records',{body:JSON.stringify(rows),pref:true});
+    const body={};
+    if(dirty.length)body.clients=patch;
+    if(orderDirty||dirty.length)body.meta={order:orderCounter};
+    if(Object.keys(body).length)await fbReq('PATCH','.json',body);
     dirty.forEach(c=>{
       c._dirty=false;c._pushed=c.updated||Date.now();
       if(c.deleted){clients=clients.filter(x=>x.id!==c.id);if(db){try{const tx=db.transaction('clients','readwrite');tx.objectStore('clients').delete(c.id)}catch(e){}}}
@@ -783,9 +773,8 @@ $('#search').addEventListener('input',renderList);
 $('#btn-cloud').addEventListener('click',()=>{
   $('#view-client').classList.add('hidden');
   $('#view-cloud').classList.remove('hidden');
-  $('#cf-url').value=(cloudCfg&&cloudCfg.url)||'';
-  $('#cf-key').value=(cloudCfg&&cloudCfg.key)||'';
-  cloudStatus(cloudOn()?'Сохранённая база подключена. Изменения уходят в облако автоматически через несколько секунд.':'Облако пока не подключено — заполните поля ниже');
+  $('#btn-cloud-off').textContent=cloudOn()?'Отключить облако':'Включить облако';
+  cloudStatus(cloudOn()?'База velocrm-bc3bf подключена. Изменения уходят в облако автоматически через несколько секунд.':'Облако отключено — включите его кнопкой ниже');
   window.scrollTo({top:0});
 });
 $('#btn-cloud-back').addEventListener('click',()=>{
@@ -794,21 +783,27 @@ $('#btn-cloud-back').addEventListener('click',()=>{
   renderList();
 });
 $('#btn-cloud-save').addEventListener('click',async()=>{
-  const url=$('#cf-url').value.trim(),key=$('#cf-key').value.trim();
-  if(!url||!key){toast('Укажите Project URL и публичный ключ');return}
-  if(!/^https:\/\//.test(url)){toast('URL должен начинаться с https://');return}
-  cloudCfg={url:url,key:key};saveCloudCfg();renderCloudChip();
+  if(!cloudCfg.on){cloudCfg.on=true;saveCloudCfg();renderCloudChip();$('#btn-cloud-off').textContent='Отключить облако'}
   cloudStatus('Проверяем связь…');
   await cloudPull(true);
   if(cloudOn())await cloudPush(true);
   renderCloudChip();
 });
-$('#btn-cloud-pull').addEventListener('click',async()=>{if(!cloudOn()){toast('Сначала подключите облако');return}await cloudPull(true)});
-$('#btn-cloud-push').addEventListener('click',async()=>{if(!cloudOn()){toast('Сначала подключите облако');return}await cloudPush(true)});
-$('#btn-cloud-off').addEventListener('click',()=>{
-  cloudCfg=null;saveCloudCfg();renderCloudChip();
-  cloudStatus('Облако отключено — данные остаются только в браузере этого устройства');
-  toast('Облако отключено');
+$('#btn-cloud-pull').addEventListener('click',async()=>{if(!cloudOn()){toast('Сначала включите облако');return}await cloudPull(true)});
+$('#btn-cloud-push').addEventListener('click',async()=>{if(!cloudOn()){toast('Сначала включите облако');return}await cloudPush(true)});
+$('#btn-cloud-off').addEventListener('click',async()=>{
+  if(cloudCfg.on){
+    cloudCfg.on=false;saveCloudCfg();renderCloudChip();
+    $('#btn-cloud-off').textContent='Включить облако';
+    cloudStatus('Облако отключено — данные остаются только в браузере этого устройства');
+    toast('Облако отключено');
+  }else{
+    cloudCfg.on=true;saveCloudCfg();renderCloudChip();
+    $('#btn-cloud-off').textContent='Отключить облако';
+    cloudStatus('Проверяем связь…');
+    await cloudPull(true);
+    if(cloudOn())await cloudPush(true);
+  }
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudOn())cloudPull(false)});
 $('#lightbox').addEventListener('click',()=>$('#lightbox').classList.add('hidden'));
